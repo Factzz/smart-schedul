@@ -1,0 +1,116 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+    .sch-container { font-family: 'Inter', sans-serif !important; padding: 25px 20px; color: #333; }
+    .sch-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+    .sch-icon { width: 50px; height: 50px; background: #000; color: white; border-radius: 16px; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; }
+    .sch-title h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: #1d1d1d; }
+    .sch-title p { margin: 0; font-size: 0.85rem; color: #888; }
+
+    /* Graph Section */
+    .sch-card { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #f0f0f5; }
+    .sch-card-title { font-size: 0.95rem; font-weight: 700; color: #444; margin-bottom: 15px; display: flex; justify-content: space-between; }
+    
+    .graph-box { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 10px; }
+    .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .bar-bg { width: 100%; height: 100px; background: #F2F2F7; border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; background: linear-gradient(180deg, #007AFF, #00d4ff); border-radius: 6px; transition: 0.5s; }
+    .bar-label { font-size: 0.7rem; color: #888; font-weight: 600; }
+
+    /* Schedule Section */
+    .time-picker { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #ddd; font-size: 2rem; font-weight: 800; text-align: center; color: #007AFF; outline: none; background: #f9f9f9; margin-bottom: 20px; }
+    
+    .day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 20px; }
+    .day-btn { aspect-ratio: 1; border-radius: 50%; border: 1px solid #ddd; background: white; color: #555; font-size: 0.85rem; font-weight: 700; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s; }
+    .day-btn.active { background: #1d1d1d; color: white; border-color: #1d1d1d; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+    .btn-save { background: #007AFF; color: white; border: none; padding: 16px; border-radius: 16px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer; transition: 0.2s; box-shadow: 0 5px 15px rgba(0, 122, 255, 0.3); }
+    .btn-save:active { transform: scale(0.96); }
+</style>
+
+<div class="glass-card sch-container">
+    <div class="sch-header">
+        <div class="sch-icon"><i class="fa-solid fa-clock"></i></div>
+        <div class="sch-title">
+            <h2>Smart Schedule</h2>
+            <p>ตั้งเวลารดน้ำและดูสถิติ</p>
+        </div>
+    </div>
+
+    <div class="sch-card">
+        <div class="sch-card-title">
+            <span><i class="fa-solid fa-chart-column" style="color:#00d4ff;"></i> ปริมาณน้ำย้อนหลัง 7 วัน</span>
+            <span style="color:#888; font-size:0.8rem;">(โซน 1)</span>
+        </div>
+        <div class="graph-box" id="app-graph">
+            </div>
+    </div>
+
+    <div class="sch-card">
+        <div class="sch-card-title"><i class="fa-solid fa-calendar-check" style="color:#34C759;"></i> กำหนดวันและเวลาทำงาน</div>
+        
+        <input type="time" id="time-input" class="time-picker" value="08:00">
+
+        <div class="day-grid" id="day-grid">
+            <div class="day-btn" onclick="toggleDay(this, 1)">จ</div>
+            <div class="day-btn" onclick="toggleDay(this, 2)">อ</div>
+            <div class="day-btn active" onclick="toggleDay(this, 3)">พ</div>
+            <div class="day-btn" onclick="toggleDay(this, 4)">พฤ</div>
+            <div class="day-btn active" onclick="toggleDay(this, 5)">ศ</div>
+            <div class="day-btn" onclick="toggleDay(this, 6)">ส</div>
+            <div class="day-btn active" onclick="toggleDay(this, 0)">อา</div>
+        </div>
+
+        <button class="btn-save" id="btn-save" onclick="saveSchedule()">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกตารางเวลา
+        </button>
+    </div>
+</div>
+
+<script type="module">
+    import { RosemarySDK } from './js/sdk.js';
+
+    // วาดกราฟแท่ง
+    const graphBox = document.getElementById('app-graph');
+    const mockData = [20, 45, 10, 80, 60, 30, 90];
+    const days = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+    
+    let html = '';
+    mockData.forEach((val, i) => {
+        html += `
+            <div class="bar-wrap">
+                <div class="bar-bg"><div class="bar-fill" style="height: ${val}%"></div></div>
+                <div class="bar-label">${days[i]}</div>
+            </div>`;
+    });
+    graphBox.innerHTML = html;
+
+    // ระบบเลือกวัน
+    window.toggleDay = function(el, dayIndex) {
+        el.classList.toggle('active');
+    };
+
+    // บันทึกการตั้งค่าลงบอร์ด (ใช้ระบบ App Config ที่เราทำไว้)
+    window.saveSchedule = async function() {
+        const btn = document.getElementById('btn-save');
+        const time = document.getElementById('time-input').value;
+        
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> กำลังบันทึก...';
+        
+        // บันทึกผ่าน SDK
+        await RosemarySDK.writeToBoard('smart-schedule', 'time', time);
+        
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> บันทึกสำเร็จ';
+            btn.style.background = "#34C759";
+            if(window.showToast) window.showToast("ตั้งเวลาเป็น " + time + " เรียบร้อย");
+            
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกตารางเวลา';
+                btn.style.background = "#007AFF";
+            }, 2000);
+        }, 1000);
+    };
+</script>
